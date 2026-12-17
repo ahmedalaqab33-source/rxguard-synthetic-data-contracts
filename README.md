@@ -79,3 +79,26 @@ are artificial. No clinical source/derived data, reference corpus or manuscript 
 MIT license, copyright Ahmed Alaqab. Cite the repository and exact commit using
 [CITATION.cff](CITATION.cff); no DOI or peer-reviewed publication is claimed.
 For maintenance and reproducible bug reports, use this repository's GitHub Issues.
+
+## Diagnose a linkage failure
+
+Compare row counts before and after each join. If counts increase, check key multiplicity on both sides before applying a time filter. If counts decrease, distinguish missing keys from records outside the window. For a timing failure, inspect event time and information availability separately. Keep these checks on the invented fixtures.
+
+### Verify the downloaded files
+
+In a fresh checkout, run this optional Python 3.9+ check from the repository root using the standard library. It compares listed files byte for byte, including line endings. It cannot authenticate the manifest itself or detect extra files. Compare the commit with the intended revision independently.
+
+~~~python
+from pathlib import Path
+import hashlib, json
+
+files = json.loads(Path("RELEASE_MANIFEST.json").read_text(encoding="utf-8"))["files"]
+for item in files:
+    path = Path(item["path"])
+    if path.is_absolute() or ".." in path.parts or not path.is_file():
+        raise SystemExit(f"Check path: {path}")
+    data = path.read_bytes()
+    if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+        raise SystemExit(f"Content differs: {path}")
+print(f"Matched {len(files)} listed files")
+~~~
